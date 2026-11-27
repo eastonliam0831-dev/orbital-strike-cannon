@@ -17,8 +17,12 @@ public final class OrbitalConfig {
     public float explosionPower = 8.0f;
     /** How many TNT entities each strike summons. */
     public int tntCount = 100;
-    /** Radius (blocks) of the disc the TNT is scattered across. 0 = a single column. */
-    public int spreadRadius = 3;
+    /** Outer radius (blocks) of the strike. 0 = a single column. */
+    public int spreadRadius = 24;
+    /** Approximate gap between rings (blocks) in ring pattern. */
+    public int ringSpacing = 4;
+    /** true = Wemmbu-style concentric rings, false = random scatter over a disc. */
+    public boolean ringPattern = true;
     /** How far above the target the TNT is dropped from. */
     public int skyHeight = 120;
     /** Summon commands sent per client tick. */
@@ -59,7 +63,8 @@ public final class OrbitalConfig {
     public void clamp() {
         explosionPower = Math.max(0.5f, Math.min(127.0f, explosionPower));
         tntCount = Math.max(1, Math.min(20000, tntCount));
-        spreadRadius = Math.max(0, Math.min(64, spreadRadius));
+        spreadRadius = Math.max(0, Math.min(128, spreadRadius));
+        ringSpacing = Math.max(1, Math.min(32, ringSpacing));
         skyHeight = Math.max(10, Math.min(400, skyHeight));
         commandsPerTick = Math.max(1, Math.min(100, commandsPerTick));
         cooldownSeconds = Math.max(0, Math.min(600, cooldownSeconds));
@@ -71,6 +76,8 @@ public final class OrbitalConfig {
         explosionPower = d.explosionPower;
         tntCount = d.tntCount;
         spreadRadius = d.spreadRadius;
+        ringSpacing = d.ringSpacing;
+        ringPattern = d.ringPattern;
         skyHeight = d.skyHeight;
         commandsPerTick = d.commandsPerTick;
         cooldownSeconds = d.cooldownSeconds;

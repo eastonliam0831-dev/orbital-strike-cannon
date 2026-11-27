@@ -34,8 +34,10 @@ public class OrbitalConfigScreen extends Screen {
                 v -> c.explosionPower = (float) v));
         addRenderableWidget(new ValueSlider(left, y += step, colW, h, "TNT amount", 1, 2000, 1, c.tntCount,
                 v -> c.tntCount = (int) Math.round(v)));
-        addRenderableWidget(new ValueSlider(left, y += step, colW, h, "Spread radius", 0, 30, 1, c.spreadRadius,
+        addRenderableWidget(new ValueSlider(left, y += step, colW, h, "Outer radius", 0, 100, 1, c.spreadRadius,
                 v -> c.spreadRadius = (int) Math.round(v)));
+        addRenderableWidget(new ValueSlider(left, y += step, colW, h, "Ring spacing", 1, 16, 1, c.ringSpacing,
+                v -> c.ringSpacing = (int) Math.round(v)));
         addRenderableWidget(new ValueSlider(left, y += step, colW, h, "Drop height", 20, 300, 1, c.skyHeight,
                 v -> c.skyHeight = (int) Math.round(v)));
         addRenderableWidget(new ValueSlider(left, y += step, colW, h, "TNT per tick", 1, 50, 1, c.commandsPerTick,
@@ -51,6 +53,11 @@ public class OrbitalConfigScreen extends Screen {
             b.setMessage(modeText(c));
         }).bounds(right, ry, colW, h).build());
 
+        addRenderableWidget(Button.builder(patternText(c), b -> {
+            c.ringPattern = !c.ringPattern;
+            b.setMessage(patternText(c));
+        }).bounds(right, ry += step, colW, h).build());
+
         addRenderableWidget(Button.builder(Component.literal("Give Orbital Strike Rod"),
                 b -> OrbitalRodClient.giveRod()).bounds(right, ry += step, colW, h).build());
 
@@ -60,7 +67,7 @@ public class OrbitalConfigScreen extends Screen {
         }).bounds(right, ry += step, colW, h).build());
 
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
-                .bounds(right, 38 + step * 6, colW, h).build());
+                .bounds(right, 38 + step * 7, colW, h).build());
 
         addRenderableWidget(centered(Component.literal("Needs cheats / OP: uses /give and /summon"), this.height - 16));
     }
@@ -110,6 +117,10 @@ public class OrbitalConfigScreen extends Screen {
         } catch (ReflectiveOperationException e) {
             return false;
         }
+    }
+
+    private static Component patternText(OrbitalConfig c) {
+        return Component.literal(c.ringPattern ? "Pattern: rings" : "Pattern: scatter");
     }
 
     private static Component modeText(OrbitalConfig c) {

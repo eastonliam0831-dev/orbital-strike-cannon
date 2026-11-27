@@ -32,19 +32,47 @@ public final class OrbitalStrike {
 
     public static void start(Vec3 target) {
         OrbitalConfig c = OrbitalConfig.get();
-        // Each TNT is fused to go off right as it lands. Because the queue spawns them over
-        // several ticks, they land (and detonate) in a rolling cascade, Wemmbu style.
+        // Each TNT is fused to go off right as it lands. The queue spawns them over several ticks,
+        // so they land (and detonate) in a rolling cascade.
         int fuse = fallTicks(c.skyHeight) + 1;
-        for (int i = 0; i < c.tntCount; i++) {
-            double angle = RNG.nextDouble() * Math.PI * 2.0;
-            double r = c.spreadRadius * Math.sqrt(RNG.nextDouble());
-            double x = target.x + Math.cos(angle) * r;
-            double z = target.z + Math.sin(angle) * r;
-            double y = target.y + c.skyHeight;
-            QUEUE.add(String.format(Locale.ROOT,
-                    "summon minecraft:tnt %.2f %.2f %.2f {fuse:%d,explosion_power:%.1ff}",
-                    x, y, z, fuse, c.explosionPower));
+        double y = target.y + c.skyHeight;
+
+        if (!c.ringPattern || c.spreadRadius <= 0) {
+            // Random scatter over a disc (radius 0 = a single column).
+            for (int i = 0; i < c.tntCount; i++) {
+                double angle = RNG.nextDouble() * Math.PI * 2.0;
+                double r = c.spreadRadius * Math.sqrt(RNG.nextDouble());
+                add(target.x + Math.cos(angle) * r, y, target.z + Math.sin(angle) * r, fuse, c);
+            }
+            return;
         }
+
+        // Concentric rings, queued from the centre outwards so the blasts ripple out like a shockwave.
+        // TNT is shared between rings in proportion to circumference, so spacing along every ring is even.
+        int rings = Math.max(1, c.spreadRadius / Math.max(1, c.ringSpacing));
+        double spacing = c.spreadRadius / (double) rings;
+        double totalWeight = rings * (rings + 1) / 2.0;
+        double cumulative = 0.0;
+        int placed = 0;
+        for (int k = 1; k <= rings; k++) {
+            cumulative += k;
+            int upTo = (int) Math.round(c.tntCount * cumulative / totalWeight);
+            int n = upTo - placed;
+            placed = upTo;
+            if (n <= 0) continue;
+            double r = k * spacing;
+            double offset = k * 0.35; // slight twist per ring so rings don't line up in spokes
+            for (int i = 0; i < n; i++) {
+                double angle = offset + Math.PI * 2.0 * i / n;
+                add(target.x + Math.cos(angle) * r, y, target.z + Math.sin(angle) * r, fuse, c);
+            }
+        }
+    }
+
+    private static void add(double x, double y, double z, int fuse, OrbitalConfig c) {
+        QUEUE.add(String.format(Locale.ROOT,
+                "summon minecraft:tnt %.2f %.2f %.2f {fuse:%d,explosion_power:%.1ff}",
+                x, y, z, fuse, c.explosionPower));
     }
 
     public static void tick(Minecraft mc) {
