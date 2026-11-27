@@ -32,8 +32,7 @@ public final class OrbitalStrike {
 
     public static void start(Vec3 target) {
         OrbitalConfig c = OrbitalConfig.get();
-        // Each TNT is fused to go off right as it lands. The queue spawns them over several ticks,
-        // so they land (and detonate) in a rolling cascade.
+        // Each TNT is fused to go off right as it lands.
         int fuse = fallTicks(c.skyHeight) + 1;
         double y = target.y + c.skyHeight;
 
@@ -47,7 +46,7 @@ public final class OrbitalStrike {
             return;
         }
 
-        // Concentric rings, queued from the centre outwards so the blasts ripple out like a shockwave.
+        // Concentric rings, all spawned in one tick at one height so they fall together as flat rings.
         // TNT is shared between rings in proportion to circumference, so spacing along every ring is even.
         int rings = Math.max(1, c.spreadRadius / Math.max(1, c.ringSpacing));
         double spacing = c.spreadRadius / (double) rings;
@@ -82,7 +81,11 @@ public final class OrbitalStrike {
             QUEUE.clear();
             return;
         }
-        int budget = OrbitalConfig.get().commandsPerTick;
+        OrbitalConfig c = OrbitalConfig.get();
+        // Ring pattern: send everything in the same tick so every ring is spawned at the same moment
+        // and falls together at the same height. Scatter still honours "TNT per tick".
+        boolean rings = c.ringPattern && c.spreadRadius > 0;
+        int budget = rings ? Integer.MAX_VALUE : c.commandsPerTick;
         for (int n = 0; n < budget && !QUEUE.isEmpty(); n++) {
             player.connection.sendCommand(QUEUE.poll());
         }
