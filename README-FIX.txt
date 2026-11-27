@@ -1,2 +1,4 @@
-Drop the .github folder into the root of your repo (overwrite .github/workflows/build.yml), commit, push.
-Only change: gradle-version 9.2.1 -> 9.5.0 (Loom 1.17.21 requires Gradle 9.5.0).
+1. Extract into the root of your repo (overwrites .github/workflows/build.yml and main.yml).
+2. In GitHub, open .github/workflows/ and make sure NO other workflow file still says gradle-version: 9.2.1
+   (delete any extra workflow you don't need, otherwise it keeps failing).
+3. Commit and push.
