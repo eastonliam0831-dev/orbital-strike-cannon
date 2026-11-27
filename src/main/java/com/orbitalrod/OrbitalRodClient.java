@@ -114,6 +114,6 @@ public class OrbitalRodClient implements ClientModInitializer {
     }
 
     static void message(LocalPlayer p, String text) {
-        if (p != null) p.displayClientMessage(Component.literal(text), true);
+        if (p != null) p.sendSystemMessage(Component.literal(text));
     }
 }

@@ -1,11 +1,14 @@
 package com.orbitalrod;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Locale;
 import java.util.function.DoubleConsumer;
 
@@ -25,7 +28,7 @@ public class OrbitalConfigScreen extends Screen {
         int right = this.width / 2 + gap / 2;
         int y = 38;
 
-        addRenderableWidget(new StringWidget(0, 14, this.width, 9, this.title, this.font).alignCenter());
+        addRenderableWidget(centered(this.title, 14));
 
         addRenderableWidget(new ValueSlider(left, y, colW, h, "Explosion size", 1, 100, 0.5, c.explosionPower,
                 v -> c.explosionPower = (float) v));
@@ -59,8 +62,54 @@ public class OrbitalConfigScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
                 .bounds(right, 38 + step * 6, colW, h).build());
 
-        addRenderableWidget(new StringWidget(0, this.height - 16, this.width, 9,
-                Component.literal("Needs cheats / OP: uses /give and /summon"), this.font).alignCenter());
+        addRenderableWidget(centered(Component.literal("Needs cheats / OP: uses /give and /summon"), this.height - 16));
+    }
+
+
+    private StringWidget centered(Component text, int y) {
+        int w = this.font.width(text);
+        return new StringWidget(this.width / 2 - w / 2, y, w, 9, text, this.font);
+    }
+
+    /**
+     * Opens a screen. Minecraft.setScreen(Screen) is gone in 26.3 under that exact signature, so find
+     * whatever single-Screen-argument opener exists (on Minecraft, or on its gui object).
+     */
+    private static void openScreen(Minecraft mc, Screen target) {
+        if (mc == null) return;
+        if (invokeOpen(mc, target)) return;
+        try {
+            Object gui = Minecraft.class.getField("gui").get(mc);
+            if (gui != null && invokeOpen(gui, target)) return;
+        } catch (ReflectiveOperationException ignored) {
+        }
+        System.err.println("[orbital_rod] Could not find a method to open a screen");
+    }
+
+    private static boolean invokeOpen(Object owner, Screen target) {
+        Method best = null;
+        int bestScore = 0;
+        for (Class<?> c = owner.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if (m.getParameterCount() != 1 || m.getParameterTypes()[0] != Screen.class) continue;
+                if (m.getReturnType() != void.class || Modifier.isStatic(m.getModifiers())) continue;
+                String n = m.getName().toLowerCase(Locale.ROOT);
+                if (n.contains("reset") || n.contains("remove") || n.contains("pop")) continue;
+                int score = n.equals("setscreen") ? 100 : (n.contains("screen") ? 10 : 1);
+                if (score > bestScore) {
+                    best = m;
+                    bestScore = score;
+                }
+            }
+        }
+        if (best == null) return false;
+        try {
+            best.setAccessible(true);
+            best.invoke(owner, target);
+            return true;
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
     }
 
     private static Component modeText(OrbitalConfig c) {
@@ -71,7 +120,7 @@ public class OrbitalConfigScreen extends Screen {
     public void onClose() {
         OrbitalConfig.get().clamp();
         OrbitalConfig.get().save();
-        this.minecraft.setScreen(parent);
+        openScreen(this.minecraft, parent);
     }
 
     private static final class ValueSlider extends AbstractSliderButton {
