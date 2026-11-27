@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "orbital_rod",
+  "version": "${version}",
+  "name": "Orbital Strike Rod",
+  "description": "A fishing rod that calls down a Wemmbu-style orbital strike. Configure explosion size and TNT amount from Mod Menu. Client-side.",
+  "authors": ["Orbital Rod"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.orbitalrod.OrbitalRodClient"],
+    "modmenu": ["com.orbitalrod.OrbitalModMenu"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": ">=26.3-",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}
